@@ -1,0 +1,7 @@
+/* Import custom fonts and colors */
+@import './styles/fonts.css';
+@import './styles/colors.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

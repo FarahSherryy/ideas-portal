@@ -1,0 +1,265 @@
+import React, { useState } from 'react';
+import { Idea, Comment } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
+import { ArrowLeft, ThumbsUp, MessageCircle, Calendar, User, Settings, Trash2, Edit2, Edit } from 'lucide-react';
+import { EditIdeaModal } from './EditIdeaModal';
+import { EditCommentModal } from './EditCommentModal';
+import { StorageService } from '../../utils/storage';
+
+interface IdeaDetailProps {
+  idea: Idea;
+  onBack: () => void;
+  onVote: (ideaId: string) => void;
+  onAddComment: (ideaId: string, content: string, parentId?: string) => void;
+  onUpdateStatus: (ideaId: string, status: Idea['status']) => void;
+  onDeleteIdea: (ideaId: string) => void;
+  onTogglePublic: (ideaId: string, isPublic: boolean) => void;
+  onEditIdea: (ideaId: string, title: string, description: string) => void;
+  onEditComment: (ideaId: string, commentId: string, content: string) => void;
+}
+
+const statusConfig = {
+  'needs-review': { label: 'Needs Review', color: 'bg-amber-100 text-amber-800 border-amber-200' },
+  'under-consideration': { label: 'Under Consideration', color: 'bg-blue-100 text-blue-800 border-blue-200' },
+  'planned': { label: 'Planned', color: 'bg-purple-100 text-purple-800 border-purple-200' },
+  'in-development': { label: 'In Development', color: 'bg-orange-100 text-orange-800 border-orange-200' },
+  'completed': { label: 'Completed', color: 'bg-green-100 text-green-800 border-green-200' },
+  'wont-implement': { label: "Won't Implement", color: 'bg-red-100 text-red-800 border-red-200' }
+};
+
+export const IdeaDetail: React.FC<IdeaDetailProps> = ({
+  idea,
+  onBack,
+  onVote,
+  onAddComment,
+  onUpdateStatus,
+  onDeleteIdea,
+  onTogglePublic,
+  onEditIdea,
+  onEditComment
+}) => {
+  const { user } = useAuth();
+  const [newComment, setNewComment] = useState('');
+  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+  const [isEditIdeaModalOpen, setIsEditIdeaModalOpen] = useState(false);
+  const [isEditCommentModalOpen, setIsEditCommentModalOpen] = useState(false);
+  const [commentToEdit, setCommentToEdit] = useState<Comment | null>(null);
+  const hasVoted = user ? idea.votes.includes(user.id) : false;
+
+  const handleSubmitComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newComment.trim() && user) {
+      onAddComment(idea.id, newComment.trim());
+      setNewComment('');
+    }
+  };
+
+  const handleVote = () => {
+    if (user) {
+      onVote(idea.id);
+    }
+  };
+  
+  const handleEditIdea = () => {
+    setIsEditIdeaModalOpen(true);
+  };
+  
+  const handleEditComment = (comment: Comment) => {
+    setCommentToEdit(comment);
+    setIsEditCommentModalOpen(true);
+  };
+
+  const isAdmin = user?.role === 'admin';
+  const isAuthor = user?.id === idea.authorId;
+  const statusStyle = statusConfig[idea.status];
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      {/* Edit Idea Modal */}
+      <EditIdeaModal
+        idea={idea}
+        isOpen={isEditIdeaModalOpen}
+        onClose={() => setIsEditIdeaModalOpen(false)}
+        onSubmit={onEditIdea}
+      />
+      
+      {/* Edit Comment Modal */}
+      <EditCommentModal
+        comment={commentToEdit}
+        isOpen={isEditCommentModalOpen}
+        onClose={() => setIsEditCommentModalOpen(false)}
+        onSubmit={(commentId, content) => onEditComment(idea.id, commentId, content)}
+      />
+      
+      {/* Header */}
+      <div className="mb-6">
+        <button
+          onClick={onBack}
+          className="flex items-center gap-2 text-slate-600 hover:text-slate-900 mb-4 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to ideas
+        </button>
+
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
+          <div className="flex items-start justify-between mb-4">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className={`px-3 py-1 rounded-full text-sm font-medium border ${statusStyle.color}`}>
+                {statusStyle.label}
+              </span>
+              {isAdmin && (
+                <>
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                      className="flex items-center gap-1 px-3 py-1 border border-slate-300 rounded-lg text-sm hover:bg-slate-50 transition-colors"
+                    >
+                      <Settings className="h-4 w-4" />
+                      Update Status
+                    </button>
+                    {showStatusDropdown && (
+                      <div className="absolute top-full left-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-md z-10 w-48">
+                        {(Object.keys(statusConfig) as Array<keyof typeof statusConfig>).map((status) => (
+                          <button
+                            key={status}
+                            onClick={() => {
+                              onUpdateStatus(idea.id, status);
+                              setShowStatusDropdown(false);
+                            }}
+                            className={`w-full text-left px-4 py-2 text-sm hover:bg-slate-50 ${
+                              status === idea.status ? 'font-medium text-emerald-600' : ''
+                            }`}
+                          >
+                            {statusConfig[status].label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  
+                  <button
+                    onClick={() => onTogglePublic(idea.id, !idea.isPublic)}
+                    className={`flex items-center gap-1 px-3 py-1 border rounded-lg text-sm transition-colors ${
+                      idea.isPublic 
+                        ? 'border-amber-400 text-amber-700 hover:bg-amber-50' 
+                        : 'border-[#2D5A27] text-[#2D5A27] hover:bg-[#e5edda]'
+                    }`}
+                  >
+                    {idea.isPublic ? 'Make Private' : 'Make Public'}
+                  </button>
+                </>
+              )}
+              {isAdmin && (
+                <button
+                  onClick={() => onDeleteIdea(idea.id)}
+                  className="flex items-center gap-1 px-3 py-1 border border-red-300 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete
+                </button>
+              )}
+              {isAuthor && !isAdmin && (
+                <button
+                  onClick={handleEditIdea}
+                  className="flex items-center gap-1 px-3 py-1 border border-blue-300 text-blue-600 rounded-lg text-sm hover:bg-blue-50 transition-colors"
+                >
+                  <Edit2 className="h-4 w-4" />
+                  Edit Idea
+                </button>
+              )}
+            </div>
+            
+            <button
+              onClick={handleVote}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors ${
+                hasVoted
+                  ? 'bg-[#e5edda] border-[#2D5A27] text-[#2D5A27]'
+                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-[#e5edda] hover:border-[#2D5A27]'
+              }`}
+            >
+              <ThumbsUp className={`h-5 w-5 ${hasVoted ? 'fill-current' : ''}`} />
+              <span className="font-medium">{idea.votes.length}</span>
+            </button>
+          </div>
+
+          <h1 className="text-2xl font-bold text-slate-900 mb-4">{idea.title}</h1>
+          
+          <div className="prose prose-slate max-w-none mb-6">
+            <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">{idea.description}</p>
+          </div>
+
+          <div className="flex items-center gap-6 text-sm text-slate-500 border-t border-slate-200 pt-4">
+            <div className="flex items-center gap-1">
+              <User className="h-4 w-4" />
+              {idea.authorName}
+            </div>
+            <div className="flex items-center gap-1">
+              <Calendar className="h-4 w-4" />
+              {new Date(idea.createdAt).toLocaleDateString()}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Comments */}
+      <div className="mb-8">
+        <h2 className="text-xl font-semibold text-slate-900 mb-4">Comments ({idea.comments?.length || 0})</h2>
+        
+        {/* Comment Form */}
+        {user && (
+          <form onSubmit={handleSubmitComment} className="mb-6">
+            <div className="bg-white rounded-lg border border-slate-200 p-4">
+              <textarea
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                rows={4}
+                placeholder="Add your comment..."
+                className="w-full border border-slate-300 rounded-lg p-3 mb-3 focus:ring-2 focus:ring-[#2D5A27] focus:border-[#2D5A27] transition-colors"
+              ></textarea>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={!newComment.trim()}
+                  className="px-4 py-2 bg-[#2D5A27] hover:bg-[#234921] text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Add Comment
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {/* Comment List */}
+        <div className="space-y-4">
+          {idea.comments && idea.comments.length > 0 ? (
+            idea.comments.map(comment => (
+              <div key={comment.id} className="bg-white rounded-lg border border-slate-200 p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className="font-medium text-slate-900">{comment.authorName}</div>
+                    <span className="text-xs text-slate-500">
+                      {new Date(comment.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  {user?.id === comment.authorId && (
+                    <button
+                      onClick={() => handleEditComment(comment)}
+                      className="text-slate-500 hover:text-blue-600"
+                    >
+                      <Edit className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+                <p className="text-slate-700 whitespace-pre-wrap">{comment.content}</p>
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-8 text-slate-500">
+              No comments yet. Be the first to comment!
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,188 @@
+/* LoginPage.css */
+
+.login-container {
+  min-height: 100vh;
+  background-color: var(--color-background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-content {
+  width: 100%;
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Equal width columns */
+  gap: 20px;
+  padding: 40px;
+  align-items: center;
+}
+
+/* Left Side - Form */
+.login-form-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end; /* Align to the right side */
+  padding-right: 40px;
+}
+
+.form-wrapper {
+  max-width: 450px;
+  width: 100%;
+  padding: 30px;
+}
+
+.welcome-title {
+  font-size: 2.5rem;
+  color: var(--color-primary);
+  font-weight: 600;
+  margin-bottom: 2rem;
+  line-height: 1.2;
+}
+
+.input-group {
+  margin-bottom: 1.5rem;
+}
+
+.input-label {
+  display: block;
+  color: var(--color-text-light);
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+
+.form-input {
+  width: 100%;
+  padding: 12px 0;
+  border: none;
+  border-bottom: 2px solid var(--color-primary);
+  background-color: transparent;
+  font-size: 1rem;
+  color: var(--color-text);
+  outline: none;
+  transition: border-color 0.3s ease;
+}
+
+.form-input::placeholder {
+  color: #999;
+}
+
+.form-input:focus {
+  border-bottom-color: var(--color-secondary);
+}
+
+.primary-button {
+  width: 100%;
+  background-color: var(--color-secondary); /* Golden Yellow color from Credex logo */
+  color: black;
+  border: none;
+  padding: 14px 24px;
+  border-radius: 25px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 1rem;
+}
+
+.primary-button:hover {
+  background-color: var(--color-secondary-light);
+  transform: translateY(-1px);
+}
+
+.signup-link {
+  text-align: center;
+  margin-top: 1.5rem;
+  color: var(--color-text-light);
+  font-size: 0.9rem;
+}
+
+.link-primary {
+  color: var(--color-primary);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.link-secondary {
+  color: var(--color-text-light);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.link-secondary:hover {
+  text-decoration: underline;
+}
+
+.forgot-password {
+  text-align: right;
+  margin-top: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+/* Right Side - Logo */
+.logo-section {
+  display: flex;
+  justify-content: flex-start; /* Align to the left side */
+  align-items: center;
+  background-color: var(--color-background);
+  padding-left: 40px;
+  height: 100%;
+}
+
+.logo-wrapper {
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
+.logo-image {
+  width: auto;
+  height: 350px; /* Much bigger logo */
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .login-content {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    padding: 20px;
+  }
+  
+  .welcome-title {
+    font-size: 2.2rem;
+  }
+
+  .login-form-section {
+    align-items: center;
+    padding-right: 0;
+  }
+  
+  .logo-section {
+    padding-left: 0;
+    justify-content: center;
+  }
+
+  .logo-image {
+    height: 250px;
+  }
+  
+  .form-wrapper {
+    padding: 20px;
+  }
+  
+  .logo-section {
+    order: -1;  /* Logo first on mobile */
+  }
+}
